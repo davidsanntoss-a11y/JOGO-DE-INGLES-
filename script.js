@@ -9,7 +9,7 @@ const TYPES = {
   T: ['TRANSLATION', 'T', '#8e44ad'], H: ['CHALLENGE', '!', '#c0392b'], B: ['BONUS', '+2', '#d4a017'],
   P: ['PENALTY', '−2', '#555'], X: ['EXTRA TURN', '★', '#e67e22'], F: ['FINAL', '⚑', '#000']
 };
-const LAY = 'NQNCNTB' + 'QNPCNXH' + 'QNCBNQP' + 'TNHNXQN' + 'CPQNTBF';
+const LAY = 'NNNNNNB' + 'NNPNNXN' + 'NNNBNNP' + 'NNNNXNN' + 'NPNNNBF';
 const LAST = LAY.length - 1;
 const PTS = [];
 for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++) {
@@ -68,10 +68,45 @@ const BANK = {
     'Qual é a pergunta correta?|Was she working?|Did she working?|She was working?|Were she working?|0|Na pergunta, was/were vem antes do sujeito.',
     'A frase está correta? "You was running."|Correta|Incorreta|1|You exige WERE: "You were running."',
     'It started to rain while we ___ football.|played|were playing|play|was playing|1|We + were + verbo-ing para a ação longa.'
+  ],
+  V: [
+    'True or false: Past Continuous uses was/were + verb-ing.|True|False|0|Essa é a estrutura do Past Continuous.',
+    'True or false: "I were reading" is correct.|True|False|1|I pede WAS: "I was reading."',
+    'True or false: "They were eating pizza" is correct.|True|False|0|They + were + verbo-ing.',
+    'True or false: We use WAS with "you".|True|False|1|You sempre usa WERE.',
+    'True or false: "She was dance" is correct.|True|False|1|Falta o -ing: "She was dancing."',
+    'True or false: the negative of "He was sleeping" is "He wasn\'t sleeping".|True|False|0|was + not = wasn\'t.'
+  ],
+  I: [
+    'At 9 pm yesterday, Ana was reading in her room. What was Ana doing at 9 pm?|Reading|Sleeping|Cooking|Running|0|O Past Continuous diz o que estava acontecendo naquele momento.',
+    'Tom was playing video games when his mom came home. Who came home?|Tom|His mom|His friend|His dog|1|"came home" é a ação curta que interrompeu.',
+    '"While Sara was cooking, Leo was washing the dishes." The two actions happened...|at the same time|one after the other|never|tomorrow|0|While liga duas ações simultâneas no passado.',
+    'Which sentence says the rain was in progress when we arrived?|It was raining when we arrived.|It rained when we arrived.|It is raining when we arrived.|It rains when we arrived.|0|Ação em andamento + ação curta em Simple Past.',
+    'What were they doing? "They were having lunch at noon."|Eating|Sleeping|Swimming|Studying|0|"having lunch" = almoçando.',
+    'Which question asks about an action in progress yesterday at 5 pm?|What were you doing at 5 pm yesterday?|What did you do at 5 pm yesterday?|What are you doing at 5 pm?|What do you do at 5 pm?|0|Estrutura: What + were/was + sujeito + verbo-ing.'
+  ],
+  S: [
+    'Choose the correct spelling: They were ___ in the lake.|swiming|swimming|swimmming|swimeing|1|Dobra-se o m: swimming.',
+    'Correct the sentence: "She were watching TV when I arrive."|She was watching TV when I arrived.|She were watching TV when I arrived.|She was watching TV when I arrive.|She is watching TV when I arrived.|0|Was com she; Simple Past (arrived) para a ação curta.',
+    'Complete: "What ___ you doing when the lights went out?"|was|were|did|are|1|You pede WERE.',
+    'Which sentence is correct?|I was talking when he came in.|I was talk when he came in.|I were talking when he came in.|I talking when he came in.|0|was + verbo-ing e Simple Past.',
+    'Complete: "He ___ driving when the accident happened."|were|was|did|is|1|He pede WAS.',
+    'Complete: "They ___ listening to the teacher."|weren\'t|wasn\'t|didn\'t|aren\'t|0|They + weren\'t + verbo-ing (negativa).',
+    'Which verb form is correct for "lie" in the Past Continuous?|lying|lieing|liing|lyeing|0|Verbos terminados em -ie trocam por -y: lying.',
+    'Complete: "While we ___ dinner, the phone rang."|were having|had|was having|have|0|While + ação longa em Past Continuous; we pede were.'
   ]
 };
-const deck = {};
-const draw = t => { if (!deck[t] || !deck[t].length) deck[t] = shuffle([...BANK[t]]); return deck[t].pop(); };
+const META = { Q: ['FORMAÇÃO', 'EASY'], V: ['TRUE OR FALSE', 'EASY'], C: ['COMPLETE', 'MEDIUM'], T: ['TRANSLATION', 'MEDIUM'], I: ['SITUAÇÃO', 'MEDIUM'], H: ['ERROS / PAST SIMPLE', 'HARD'], S: ['SPECIAL CHALLENGE', 'HARD'] };
+const ALL = Object.keys(BANK).flatMap(k => BANK[k].map(q => ({ s: q, k, lv: META[k][1] })));
+const used = new Set();
+const levelOf = i => i < 12 ? 'EASY' : i < 24 ? 'MEDIUM' : 'HARD';
+function draw(i) {
+  const lv = levelOf(i);
+  let c = ALL.filter(x => !used.has(x.s) && x.lv === lv);
+  if (!c.length) c = ALL.filter(x => !used.has(x.s));
+  if (!c.length) { used.clear(); c = ALL.filter(x => x.lv === lv); }
+  const x = c[Math.random() * c.length | 0]; used.add(x.s); return x;
+}
 
 /* ---------- Mapa ilustrado (SVG procedural) ---------- */
 function mapSVG() {
@@ -90,7 +125,7 @@ function mapSVG() {
   const cells = PTS.map((p, i) => {
     const t = LAY[i], tp = TYPES[t];
     return `<g><circle cx="${p[0]}" cy="${p[1]}" r="17" fill="#f7e589" stroke="${tp[2]}" stroke-width="${t === 'N' ? 2 : 3.5}"/>` +
-      `<text x="${p[0]}" y="${p[1] + 5}" text-anchor="middle" font-size="${t === 'B' || t === 'P' ? 12 : 15}" font-weight="bold" fill="${tp[2]}" font-family="Georgia">${i === 0 ? 'S' : tp[1]}</text></g>`;
+      `<text x="${p[0]}" y="${p[1] + 5}" text-anchor="middle" font-size="${t === 'B' || t === 'P' ? 12 : 15}" font-weight="bold" fill="${tp[2]}" font-family="Georgia">${i === 0 ? 'S' : tp[1] || i + 1}</text></g>`;
   }).join('');
   return `<svg id="board" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
   <defs><radialGradient id="tg" cx=".35" cy=".4"><stop offset="0" stop-color="#4fa056"/><stop offset="1" stop-color="#1f6a2b"/></radialGradient>
@@ -114,14 +149,14 @@ const log = m => { hist.unshift(m); hist = hist.slice(0, 6); $('log').innerHTML 
 const flash = m => { const f = $('flash'); f.textContent = m; f.classList.remove('hidden'); f.style.animation = 'none'; void f.offsetWidth; f.style.animation = ''; setTimeout(() => f.classList.add('hidden'), 1400); };
 
 /* ---------- Menu e configuração ---------- */
-$('menuBg').innerHTML = mapSVG();
+$('menuBg').innerHTML = mapSVG().replace(/(id="|url\(#)(tg|bg|paper|board|pawns)/g, '$1m$2');
 const info = (t, h) => { $('infoT').textContent = t; $('infoB').innerHTML = h; screen('info'); };
 $('bHow').onclick = () => info('HOW TO PLAY', '<p><b>1.</b> Na sua vez, clique em <b>LANÇAR DADO</b>; o peão avança o número sorteado.</p><p><b>2.</b> Casas <b>Q, C, T e !</b> trazem um desafio de Past Continuous: escolha uma alternativa e clique em CONFIRMAR. Cada acerto vale <b>10 pontos</b>.</p><p><b>3.</b> <b>+2</b> avança duas casas, <b>−2</b> volta duas, <b>★</b> dá nova jogada.</p><p><b>4.</b> Quem chegar primeiro à casa final (⚑) vence. Se o dado passar da chegada, o peão para exatamente nela.</p><p><b>Lembrete:</b> Past Continuous = <i>was/were + verbo-ing</i>.</p>');
 $('bAbout').onclick = () => info('ABOUT THE GAME', '<p><b>Past Continuous — The Adventure</b> é um jogo de tabuleiro digital criado para praticar o Past Continuous (passado contínuo) em inglês.</p><p>São 42 perguntas sobre formação, was/were, verbos com -ing, tradução, correção de erros e Past Continuous com Simple Past.</p>');
 $('bBack').onclick = () => screen('menu');
 $('bBack2').onclick = () => screen('menu');
 $('bNew').onclick = () => { renderInputs(); screen('setup'); };
-const COLORS = ['#c0392b', '#2471a3', '#27ae60', '#8e44ad'];
+const COLORS = ['#c0392b', '#2471a3', '#27ae60', '#e1b812'];
 function renderInputs() {
   const n = +$('nPl').value, old = [...document.querySelectorAll('.prow')].map(r => [r.children[0].value, r.children[1].value]);
   $('plInputs').innerHTML = Array.from({ length: n }, (_, i) =>
@@ -132,19 +167,19 @@ $('bStart').onclick = () => {
   const rows = [...document.querySelectorAll('.prow')];
   const cols = rows.map(r => r.children[1].value);
   if (new Set(cols).size < cols.length) { alert('Cada jogador precisa de uma cor diferente.'); return; }
-  pl = rows.map((r, i) => ({ name: r.children[0].value.trim() || 'Jogador ' + (i + 1), color: cols[i], pos: 0, score: 0, ok: 0, bad: 0 }));
-  cur = 0; round = 1; busy = false; hist = [];
+  pl = rows.map((r, i) => ({ name: r.children[0].value.replace(/[<>&"]/g, '').trim() || 'Jogador ' + (i + 1), color: cols[i], pos: 0, score: 0, ok: 0, bad: 0 }));
+  cur = 0; round = 1; busy = false; hist = []; used.clear();
   $('boardWrap').innerHTML = mapSVG();
-  $('pawns').innerHTML = pl.map((p, i) => `<g class="pawn" id="pw${i}"><ellipse cy="3" rx="11" ry="4" fill="#0006"/><path d="M0,-26 C9,-13 11,-4 11,3 L-11,3 C-11,-4 -9,-13 0,-26Z" fill="${p.color}" stroke="#0007" stroke-width="1.5"/><circle cy="-28" r="7" fill="${p.color}" stroke="#0007" stroke-width="1.5"/><circle cx="-2" cy="-30" r="2" fill="#fff6"/></g>`).join('');
-  $('log').innerHTML = ''; $('rollBtn').disabled = false; screen('game'); placeAll(); ui(); log('Partida iniciada!');
+  $('pawns').innerHTML = '<circle id="dest" class="dest" r="23" style="display:none"/>' + pl.map((p, i) => `<g class="pawn" id="pw${i}"><ellipse cy="3" rx="11" ry="4" fill="#0006"/><path d="M0,-26 C9,-13 11,-4 11,3 L-11,3 C-11,-4 -9,-13 0,-26Z" fill="${p.color}" stroke="#0007" stroke-width="1.5"/><circle cy="-28" r="7" fill="${p.color}" stroke="#0007" stroke-width="1.5"/><circle cx="-2" cy="-30" r="2" fill="#fff6"/><path class="mk" d="M0,-42 L-8,-56 L8,-56Z" fill="#ffd700" stroke="#000" stroke-width="1.5"/></g>`).join('');
+  $('log').innerHTML = ''; $('rollBtn').disabled = false; screen('game'); fit(); placeAll(); ui(); log('Partida iniciada!');
 };
 $('bMenu').onclick = () => { if (confirm('Voltar ao menu? A partida atual será perdida.')) screen('menu'); };
 
 /* ---------- Interface da partida ---------- */
 function placeAll() {
   pl.forEach((p, i) => {
-    const same = pl.filter((q, j) => q.pos === p.pos && j < i).length, c = PTS[p.pos], el = $('pw' + i);
-    el.style.transform = `translate(${c[0] + (same - .5) * 14}px,${c[1] + 8}px)`;
+    const grp = pl.filter(q => q.pos === p.pos), same = grp.indexOf(p), c = PTS[p.pos], el = $('pw' + i);
+    el.style.transform = `translate(${c[0] + (same - (grp.length - 1) / 2) * 15}px,${c[1] + 8}px)`;
     el.classList.toggle('cur', i === cur);
   });
 }
@@ -159,49 +194,53 @@ function follow(i) {
   w.scrollTo({ left: c[0] * k - w.clientWidth / 2, top: c[1] * k - w.clientHeight / 2, behavior: 'smooth' });
 }
 async function go(target) {
-  const p = pl[cur];
-  while (p.pos !== target) { p.pos += target > p.pos ? 1 : -1; placeAll(); follow(cur); await sleep(320); }
+  const p = pl[cur], d = $('dest'), c = PTS[target];
+  d.setAttribute('cx', c[0]); d.setAttribute('cy', c[1]); d.style.display = '';
+  while (p.pos !== target) { p.pos += target > p.pos ? 1 : -1; SFX.step(); placeAll(); follow(cur); await sleep(320); }
+  d.style.display = 'none';
 }
 
 /* ---------- Dado e turnos ---------- */
 $('rollBtn').onclick = async () => {
   if (busy) return; busy = true; $('rollBtn').disabled = true;
-  const FACES = '⚀⚁⚂⚃⚄⚅', die = $('die'); let d = 1; die.classList.add('roll');
-  for (let i = 0; i < 12; i++) { d = 1 + Math.random() * 6 | 0; die.textContent = FACES[d - 1]; await sleep(70 + i * 8); }
-  die.classList.remove('roll');
+  const FACES = '⚀⚁⚂⚃⚄⚅', die = $('die'); die.textContent = ''; die.classList.add('roll');
+  for (let i = 0; i < 9; i++) { SFX.roll(); await sleep(120); }
+  const d = 1 + Math.random() * 6 | 0;
+  die.classList.remove('roll'); die.textContent = FACES[d - 1]; die.classList.add('land'); SFX.result();
+  await sleep(450); die.classList.remove('land');
   const p = pl[cur]; log(`${p.name} tirou ${d}.`);
   await go(Math.min(p.pos + d, LAST));
   await land();
 };
 async function land() {
   const p = pl[cur], t = LAY[p.pos]; let extra = false;
-  if (p.pos === LAST) return win();
-  if (t === 'B') { flash('BONUS! +2 casas'); log(`${p.name} ganhou bônus.`); await sleep(800); await go(Math.min(p.pos + 2, LAST)); if (p.pos === LAST) return win(); }
-  else if (t === 'P') { flash('PENALTY! −2 casas'); log(`${p.name} caiu em penalidade.`); await sleep(800); await go(Math.max(p.pos - 2, 0)); }
-  else if (t === 'X') { flash('EXTRA TURN!'); log(`${p.name} jogará de novo.`); extra = true; await sleep(800); }
-  else if ('QCTH'.includes(t)) await ask(t);
-  if (!extra) { cur = (cur + 1) % pl.length; if (cur === 0) round++; }
+  const right = await ask(p.pos);
+  if (p.pos === LAST) { if (right) return win(); flash('Errou! Tente de novo na próxima jogada.'); }
+  else if (t === 'B' && right) { flash('BONUS! +2 casas'); SFX.bonus(); fx('bon'); log(`${p.name} ganhou bônus.`); await sleep(800); await go(Math.min(p.pos + 2, LAST)); if (p.pos === LAST) return land(); }
+  else if (t === 'P' && !right) { flash('PENALTY! −2 casas'); SFX.pen(); fx('pen'); log(`${p.name} caiu em penalidade.`); await sleep(800); await go(Math.max(p.pos - 2, 1)); }
+  else if (t === 'X' && right) { flash('EXTRA TURN!'); SFX.bonus(); log(`${p.name} jogará de novo.`); extra = true; await sleep(800); }
+  if (!extra) { cur = (cur + 1) % pl.length; if (cur === 0) round++; SFX.turn(); }
   busy = false; $('rollBtn').disabled = false; ui(); follow(cur);
 }
 
 /* ---------- Cartão de desafio ---------- */
-function ask(t) {
+function ask(i) {
   return new Promise(res => {
-    const p = pl[cur], [q, ...r] = draw(t).split('|'), ex = r.pop(), ok = +r.pop();
+    const p = pl[cur], dq = draw(i), [q, ...r] = dq.s.split('|'), ex = r.pop(), ok = +r.pop(), [cat, lv] = META[dq.k], t = LAY[i];
     let opts = r.map((o, i) => ({ o, ok: i === ok })); if (opts.length > 2) shuffle(opts);
-    const card = $('card'); card.className = ''; let sel = -1, done = false;
-    card.innerHTML = `<span class="tag" style="background:${TYPES[t][2]}">${TYPES[t][0]}</span> <small>${p.name}</small><h2>${q}</h2>` +
+    const card = $('card'); card.className = ''; let sel = -1, done = false, ans = false;
+    card.innerHTML = `<span class="tag" style="background:${LVC[lv]}">${lv}</span> <span class="tag" style="background:#6b4a24">${cat}</span> <small>${p.name} · casa ${i + 1}</small>${NOTE[t] ? `<div class="note">${NOTE[t]}</div>` : ''}<h2>${q}</h2>` +
       opts.map((o, i) => `<button class="opt" data-i="${i}">${o.o}</button>`).join('') +
       `<div id="fb"></div><button class="btn" id="conf" disabled>CONFIRMAR</button>`;
     $('modal').classList.remove('hidden');
     const bs = [...card.querySelectorAll('.opt')];
     bs.forEach(b => b.onclick = () => { if (done) return; sel = +b.dataset.i; bs.forEach(x => x.classList.toggle('sel', x === b)); $('conf').disabled = false; });
     $('conf').onclick = () => {
-      if (done) { $('modal').classList.add('hidden'); res(); return; }
-      done = true; const right = opts[sel].ok;
+      if (done) { $('conf').disabled = true; card.classList.add('out'); setTimeout(() => { $('modal').classList.add('hidden'); res(ans); }, 230); return; }
+      done = true; const right = ans = opts[sel].ok;
       bs.forEach((b, i) => { if (opts[i].ok) b.classList.add('ok'); else if (i === sel) b.classList.add('no'); });
-      if (right) { p.score += 10; p.ok++; card.className = 'good'; log(`${p.name} acertou (+10).`); }
-      else { p.bad++; card.className = 'bad'; log(`${p.name} errou.`); }
+      if (right) { p.score += 10; p.ok++; card.className = 'good'; SFX.ok(); log(`${p.name} acertou (+10).`); }
+      else { p.bad++; card.className = 'bad'; SFX.bad(); log(`${p.name} errou.`); }
       $('fb').innerHTML = `<b>${right ? '✔ Muito bem! +10 pontos.' : '✘ Não foi dessa vez. Sem pontos.'}</b><br>${ex}`;
       $('conf').textContent = 'CONTINUAR'; ui();
     };
@@ -210,7 +249,7 @@ function ask(t) {
 
 /* ---------- Vitória ---------- */
 function win() {
-  const p = pl[cur]; log(`${p.name} venceu!`);
+  const p = pl[cur]; log(`${p.name} venceu!`); SFX.win();
   $('winBox').innerHTML = `<h1 style="color:#2f4f2a;margin:0">CONGRATULATIONS!</h1><p class="sub">You reached the finish!</p>
   <div class="stat"><b style="color:${p.color}">${p.name}</b></div><div class="stat">Pontuação final: <b>${p.score}</b></div>
   <div class="stat">Respostas corretas: <b>${p.ok}</b> · Incorretas: <b>${p.bad}</b></div>
@@ -222,3 +261,71 @@ function win() {
   $('again').onclick = () => { renderInputs(); screen('setup'); };
   $('toMenu').onclick = () => screen('menu');
 }
+
+/* ---------- Upgrade: áudio, zoom, tela cheia e efeitos ---------- */
+const LVC = { EASY: '#2e8b57', MEDIUM: '#c28a0a', HARD: '#c0392b' };
+const NOTE = { B: 'Casa BONUS: acerte e avance 2 casas.', P: 'Casa PENALTY: errar faz voltar 2 casas.', X: 'Casa EXTRA TURN: acerte e jogue de novo.', F: 'Casa FINAL: acerte para vencer!' };
+const fx = c => { const w = $('boardWrap'); w.classList.add(c); setTimeout(() => w.classList.remove(c), 900); };
+
+let AC = null, vol = .6, muted = false, music = false, mt = null;
+function ac() {
+  if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(f, d = .12, type = 'sine', t0 = 0, v = .25, f2) {
+  if (muted || !vol) return; const a = ac(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + t0;
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(v * vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + .02);
+}
+function noise(d = .06, t0 = 0, v = .3) {
+  if (muted || !vol) return; const a = ac(); if (!a) return;
+  const n = a.sampleRate * d | 0, buf = a.createBuffer(1, n, a.sampleRate), x = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = a.createBufferSource(), g = a.createGain(); s.buffer = buf; g.gain.value = v * vol;
+  s.connect(g).connect(a.destination); s.start(a.currentTime + t0);
+}
+const SFX = {
+  click: () => tone(660, .05, 'square', 0, .07),
+  roll: () => noise(.05, 0, .4),
+  result: () => { tone(520, .1, 'triangle'); tone(780, .15, 'triangle', .09); },
+  step: () => tone(180, .08, 'sine', 0, .25, 110),
+  ok: () => [523, 659, 784].forEach((f, i) => tone(f, .18, 'triangle', i * .09)),
+  bad: () => tone(220, .3, 'sawtooth', 0, .12, 130),
+  bonus: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .15, 'square', i * .07, .12)),
+  pen: () => { tone(300, .2, 'square', 0, .12, 200); tone(200, .25, 'square', .2, .12, 120); },
+  turn: () => tone(880, .08, 'sine', 0, .15),
+  win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, .25, 'triangle', i * .15))
+};
+const SCALE = [262, 294, 330, 392, 440, 523];
+const musicOn = () => { clearInterval(mt); if (music) mt = setInterval(() => tone(SCALE[Math.random() * 6 | 0], .9, 'sine', 0, .07), 700); };
+document.addEventListener('click', e => { if (e.target.closest('button')) { ac(); SFX.click(); } }, true);
+$('bSnd').onclick = () => { muted = !muted; $('bSnd').textContent = muted ? '🔇' : '🔊'; };
+$('vol').oninput = e => { vol = e.target.value / 100; };
+$('bMus').onclick = () => { music = !music; $('bMus').classList.toggle('on', music); musicOn(); };
+
+let z = 1;
+function fit(nf) {
+  const w = $('boardWrap'), b = $('board'); if (!b || !w.clientWidth) return;
+  const k = Math.max(Math.min(w.clientWidth / 1000, w.clientHeight / 700), .7) * z;
+  b.style.minWidth = '0'; b.style.width = 1000 * k + 'px'; b.style.height = 700 * k + 'px';
+  if (pl.length && !nf) follow(cur);
+}
+const setZ = (k, nf) => { z = Math.min(2.5, Math.max(.7, k)); fit(nf); };
+$('bZi').onclick = () => setZ(z * 1.25); $('bZo').onclick = () => setZ(z / 1.25);
+let pd = 0; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+$('boardWrap').addEventListener('touchstart', e => { if (e.touches.length === 2) pd = dist(e.touches); }, { passive: true });
+$('boardWrap').addEventListener('touchmove', e => { if (e.touches.length === 2 && pd) { e.preventDefault(); const d = dist(e.touches); setZ(z * d / pd, true); pd = d; } }, { passive: false });
+$('boardWrap').addEventListener('touchend', () => { pd = 0; });
+window.addEventListener('resize', fit);
+
+$('bFs').onclick = () => {
+  const d = document, e = d.documentElement, on = d.fullscreenElement || d.webkitFullscreenElement;
+  if (!on) { const f = e.requestFullscreen || e.webkitRequestFullscreen; if (f) f.call(e); else alert('Seu navegador não permite tela cheia (no iPhone, use "Adicionar à Tela de Início").'); }
+  else (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+};
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => {
+  document.body.classList.toggle('fs', !!(document.fullscreenElement || document.webkitFullscreenElement)); setTimeout(fit, 100);
+}));
