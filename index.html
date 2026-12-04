@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Past Continuous — The Adventure</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="menu" class="screen on">
+  <div id="menuBg"></div>
+  <div class="panel title">
+    <h1>PAST CONTINUOUS<span>THE ADVENTURE</span></h1>
+    <p class="sub">Learn English. Roll the dice. Reach the finish!</p>
+    <button class="btn" id="bNew">NEW GAME</button>
+    <button class="btn alt" id="bHow">HOW TO PLAY</button>
+    <button class="btn alt" id="bAbout">ABOUT THE GAME</button>
+  </div>
+</section>
+
+<section id="info" class="screen">
+  <div class="panel"><h2 id="infoT"></h2><div id="infoB"></div>
+  <button class="btn" id="bBack">VOLTAR</button></div>
+</section>
+
+<section id="setup" class="screen">
+  <div class="panel">
+    <h2>Configurar partida</h2>
+    <label>Número de jogadores
+      <select id="nPl"><option>2</option><option>3</option><option>4</option></select></label>
+    <div id="plInputs"></div>
+    <button class="btn" id="bStart">INICIAR JOGO</button>
+    <button class="btn alt" id="bBack2">VOLTAR</button>
+  </div>
+</section>
+
+<section id="game" class="screen">
+  <div id="boardWrap"></div>
+  <aside id="side">
+    <div id="turn"></div>
+    <div id="diceBox"><div id="die">⚀</div>
+      <button class="btn" id="rollBtn">LANÇAR DADO</button></div>
+    <div id="score"></div>
+    <h3>Últimas jogadas</h3>
+    <ul id="log"></ul>
+    <button class="btn alt small" id="bMenu">MENU</button>
+  </aside>
+</section>
+
+<div id="modal" class="hidden"><div id="card"></div></div>
+<div id="flash" class="hidden"></div>
+
+<section id="win" class="screen"><div class="panel" id="winBox"></div></section>
+
+<script src="script.js"></script>
+</body>
+</html>
