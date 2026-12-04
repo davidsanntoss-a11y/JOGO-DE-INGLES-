@@ -204,7 +204,7 @@ async function go(target) {
 $('rollBtn').onclick = async () => {
   if (busy) return; busy = true; $('rollBtn').disabled = true;
   const FACES = '⚀⚁⚂⚃⚄⚅', die = $('die'); die.textContent = ''; die.classList.add('roll');
-  for (let i = 0; i < 9; i++) { SFX.roll(); await sleep(120); }
+  SFX.dice(); await sleep(1080);
   const d = 1 + Math.random() * 6 | 0;
   die.classList.remove('roll'); die.textContent = FACES[d - 1]; die.classList.add('land'); SFX.result();
   await sleep(450); die.classList.remove('land');
@@ -268,9 +268,13 @@ const NOTE = { B: 'Casa BONUS: acerte e avance 2 casas.', P: 'Casa PENALTY: erra
 const fx = c => { const w = $('boardWrap'); w.classList.add(c); setTimeout(() => w.classList.remove(c), 900); };
 
 let AC = null, vol = .6, muted = false, music = false, mt = null;
+let MG = null;
 function ac() {
-  if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); }
-  if (AC && AC.state === 'suspended') AC.resume();
+  if (!AC) {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (C) { AC = new C(); const k = AC.createDynamicsCompressor(); MG = AC.createGain(); MG.gain.value = 2.2; MG.connect(k); k.connect(AC.destination); }
+  }
+  if (AC && AC.state !== 'running') { try { AC.resume(); } catch (e) {} }
   return AC;
 }
 function tone(f, d = .12, type = 'sine', t0 = 0, v = .25, f2) {
@@ -278,31 +282,46 @@ function tone(f, d = .12, type = 'sine', t0 = 0, v = .25, f2) {
   const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + t0;
   o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
   g.gain.setValueAtTime(v * vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + .02);
+  o.connect(g).connect(MG); o.start(t); o.stop(t + d + .02);
 }
 function noise(d = .06, t0 = 0, v = .3) {
   if (muted || !vol) return; const a = ac(); if (!a) return;
   const n = a.sampleRate * d | 0, buf = a.createBuffer(1, n, a.sampleRate), x = buf.getChannelData(0);
   for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n);
   const s = a.createBufferSource(), g = a.createGain(); s.buffer = buf; g.gain.value = v * vol;
-  s.connect(g).connect(a.destination); s.start(a.currentTime + t0);
+  s.connect(g).connect(MG); s.start(a.currentTime + t0);
+}
+function hit(t0, v, f) {
+  if (muted || !vol) return; const a = ac(); if (!a) return;
+  const n = a.sampleRate * .035 | 0, buf = a.createBuffer(1, n, a.sampleRate), x = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  const s = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.2; g.gain.value = v * vol;
+  s.connect(bp).connect(g).connect(MG); s.start(a.currentTime + t0);
 }
 const SFX = {
-  click: () => tone(660, .05, 'square', 0, .07),
+  dice: () => { let t = 0; for (let i = 0; i < 16; i++) { const k = i / 16; hit(t, .9 * (1 - k * .6) * (.6 + Math.random() * .4), 1800 + Math.random() * 2800); if (i % 3 === 0) tone(300 + Math.random() * 120, .04, 'triangle', t, .3 * (1 - k)); t += .028 + k * .055 + Math.random() * .03; } },
+  click: () => tone(760, .05, 'square', 0, .1),
   roll: () => noise(.05, 0, .4),
-  result: () => { tone(520, .1, 'triangle'); tone(780, .15, 'triangle', .09); },
-  step: () => tone(180, .08, 'sine', 0, .25, 110),
+  result: () => { hit(0, 1, 2600); tone(330, .06, 'triangle', 0, .4); },
+  step: () => tone(420, .07, 'triangle', 0, .35, 260),
   ok: () => [523, 659, 784].forEach((f, i) => tone(f, .18, 'triangle', i * .09)),
-  bad: () => tone(220, .3, 'sawtooth', 0, .12, 130),
+  bad: () => tone(330, .3, 'sawtooth', 0, .16, 200),
   bonus: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .15, 'square', i * .07, .12)),
-  pen: () => { tone(300, .2, 'square', 0, .12, 200); tone(200, .25, 'square', .2, .12, 120); },
+  pen: () => { tone(440, .2, 'square', 0, .14, 300); tone(300, .25, 'square', .2, .14, 200); },
   turn: () => tone(880, .08, 'sine', 0, .15),
   win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, .25, 'triangle', i * .15))
 };
 const SCALE = [262, 294, 330, 392, 440, 523];
 const musicOn = () => { clearInterval(mt); if (music) mt = setInterval(() => tone(SCALE[Math.random() * 6 | 0], .9, 'sine', 0, .07), 700); };
 document.addEventListener('click', e => { if (e.target.closest('button')) { ac(); SFX.click(); } }, true);
-$('bSnd').onclick = () => { muted = !muted; $('bSnd').textContent = muted ? '🔇' : '🔊'; };
+const unlock = () => {
+  const a = ac(); if (!a || unlock.done) return;
+  const s = a.createBufferSource(); s.buffer = a.createBuffer(1, 1, 22050); s.connect(a.destination); s.start(0);
+  if (a.state === 'running') unlock.done = true;
+};
+['touchstart', 'touchend', 'pointerdown', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, true));
+$('bSnd').onclick = () => { muted = !muted; $('bSnd').textContent = muted ? '🔇' : '🔊'; if (!muted) SFX.turn(); };
 $('vol').oninput = e => { vol = e.target.value / 100; };
 $('bMus').onclick = () => { music = !music; $('bMus').classList.toggle('on', music); musicOn(); };
 
