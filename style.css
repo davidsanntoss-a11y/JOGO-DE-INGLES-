@@ -63,3 +63,34 @@ h3{margin:12px 0 4px;font-size:14px}
   #game.on{display:block;height:auto}
   #boardWrap{height:56vh;margin-bottom:8px}
 }
+
+/* ---- Upgrade ---- */
+.screen.on{animation:fade .35s}
+#tools{position:fixed;top:8px;right:8px;z-index:15;display:flex;gap:4px;align-items:center;background:#3d2a14dd;border:2px solid #c9a15a;border-radius:8px;padding:4px 6px}
+#tools button{background:#f3e6c4;border:2px solid #8a6532;border-radius:5px;min-width:36px;height:36px;font-size:16px;cursor:pointer}
+#tools button.on{background:#ffd54f}
+#tools input{width:70px}
+#tools .zm{display:none}
+#game.on ~ #tools .zm{display:block}
+#game.on #side{padding-top:54px}
+.pawn .mk{display:none}.pawn.cur .mk{display:block}
+.dest{fill:none;stroke:#ff9d00;stroke-width:4;animation:dp .6s infinite alternate}
+@keyframes dp{to{stroke-opacity:.25;stroke-width:7}}
+#boardWrap{touch-action:pan-x pan-y;overscroll-behavior:contain}
+#boardWrap.bon{animation:gb .9s}#boardWrap.pen{animation:gp .9s}
+@keyframes gb{50%{box-shadow:0 0 40px 12px #ffd700}}
+@keyframes gp{50%{box-shadow:0 0 40px 12px #e74c3c}}
+#diceBox{perspective:400px}
+#die{width:92px;height:92px;margin:6px auto;background:#fffaf0;border:3px solid #6b4a24;border-radius:16px;font-size:72px;line-height:88px;box-shadow:0 4px 10px #0005}
+#die.roll{color:transparent;animation:tumble .5s linear infinite}
+#die.land{animation:landa .45s}
+@keyframes tumble{0%{transform:translateY(0) rotateX(0) rotateY(0) rotateZ(0)}50%{transform:translateY(-16px) rotateX(180deg) rotateY(180deg) rotateZ(90deg)}100%{transform:translateY(0) rotateX(360deg) rotateY(360deg) rotateZ(180deg)}}
+@keyframes landa{from{transform:scale(1.5) rotate(-20deg)}}
+#card.out{animation:outa .23s forwards}
+@keyframes outa{to{transform:scale(.85);opacity:0}}
+.opt{transition:transform .15s}.opt:hover{transform:translateX(3px)}
+.opt.sel{animation:selp .2s}
+@keyframes selp{50%{transform:scale(1.03)}}
+.note{font-size:12px;font-style:italic;margin-top:8px;color:#5a4020}
+.fs #game.on{grid-template-columns:1fr 250px}
+@media(max-width:800px){#tools{top:auto;bottom:8px}#game.on #side{padding-top:10px;padding-bottom:60px}}
